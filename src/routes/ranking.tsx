@@ -1,9 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { RankingPage } from '#/components/aaac/ranking/ranking-page'
+import { RankingScreen } from '#/modules/ranking/page/ranking-screen'
 
-export const Route = createFileRoute('/ranking')({ component: RankingRoute })
-
-function RankingRoute() {
-  return <RankingPage />
-}
+export const Route = createFileRoute('/ranking')({ component: RankingScreen })

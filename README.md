@@ -44,6 +44,24 @@ yarn run format
 yarn run check
 ```
 
+## Estrutura de módulos
+
+A aplicação segue uma organização por domínio, inspirada no
+`lsl-checklist-frontend`:
+
+- `src/core`: integrações globais, utilitários e constantes da aplicação;
+- `src/modules`: funcionalidades de negócio, separadas por domínio (`auth`,
+  `home`, `profile`, `ranking` e `riot`), com suas páginas, componentes, tipos,
+  serviços, constantes e mocks;
+- `src/shared`: componentes reutilizáveis, layouts, navegação, componentes
+  shadcn/ui e serviços compartilhados;
+- `src/routes`: apenas definição das rotas e composição das páginas dos
+  módulos.
+
+Ao criar uma nova funcionalidade, mantenha a regra de negócio dentro do módulo
+correspondente e mova para `shared` somente o que for realmente reutilizável
+por dois ou mais módulos.
+
 ## Routing
 
 This project uses [TanStack Router](https://tanstack.com/router) with file-based routing. Routes are managed as files in `src/routes`.
@@ -156,7 +174,9 @@ Nunca use `VITE_RIOT_API_KEY`, commite a chave ou a inclua no código. O fallbac
 demonstrativo só é aplicado à conta mock quando a variável não está configurada.
 O campeão mais jogado e seus agregados são calculados usando todas as partidas
 Ranked Solo/Duo disponíveis no Match-V5, com paginação. As cinco partidas mais
-recentes também são carregadas pelo Match-V5; a persistência histórica e o
+recentes também são carregadas pelo Match-V5. A lane de cada partida usa
+`teamPosition` com fallback para `individualPosition`, e a lane principal é
+calculada pela frequência no histórico completo; a persistência histórica e o
 ranking interno ainda dependem do backend da atlética.
 
 O contrato completo, o tratamento de erros, os limites da API, o checklist e as

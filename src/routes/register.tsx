@@ -1,9 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { RegisterFlow } from '#/components/aaac/auth/register-flow'
+import { RegisterScreen } from '#/modules/auth/page/register-screen'
 
-export const Route = createFileRoute('/register')({ component: RegisterRoute })
-
-function RegisterRoute() {
-  return <RegisterFlow />
-}
+export const Route = createFileRoute('/register')({ component: RegisterScreen })

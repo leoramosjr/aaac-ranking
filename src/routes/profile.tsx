@@ -1,11 +1,11 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
 
-import { mockProfilePath } from '#/data/riot'
+import { defaultProfilePath } from '#/core/constants/app-routes'
 
 export const Route = createFileRoute('/profile')({
   beforeLoad: ({ location }) => {
     if (location.pathname.replace(/\/+$/, '') === '/profile') {
-      throw redirect({ href: mockProfilePath })
+      throw redirect({ href: defaultProfilePath })
     }
   },
   component: ProfileLayout,

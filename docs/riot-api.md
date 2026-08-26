@@ -44,7 +44,8 @@ summoner ID nos endpoints seguintes:
    `https://americas.api.riotgames.com/lol/match/v5/matches/by-puuid/{puuid}/ids?start={start}&count=100&queue=420`
    para obter páginas de partidas de Ranked Solo/Duo. O código avança o `start`
    até a última página, consulta os detalhes de todos os IDs, filtra o
-   participante pelo PUUID e calcula os agregados.
+   participante pelo PUUID e calcula os agregados. A posição registrada usa
+   primeiro `teamPosition` e, quando necessário, `individualPosition`.
 5. O código seleciona apenas `queueType === "RANKED_SOLO_5x5"`, que representa
    Ranked Solo/Duo. Outras filas não são usadas para o card principal do
    perfil.
@@ -112,12 +113,21 @@ Já vêm da Riot:
 - win rate calculada a partir de vitórias e derrotas da fila;
 - campeão mais jogado em todas as partidas de Ranked Solo/Duo disponíveis para
   o PUUID, calculado pelo Match-V5.
+- lane registrada em cada partida e lane principal calculada no histórico
+  completo do PUUID, também pelo Match-V5.
 
 Ainda são demonstrativos ou dependem de dados internos do produto:
 
 - nome civil e curso, salvo na sessão local da demonstração;
 - posição no ranking global da atlética;
-- posição por rota/lane.
+- posição no ranking por rota/lane.
+
+As posições do Match-V5 são normalizadas para `TOP`, `JUNGLE`, `MID`, `ADC` e
+`SUPPORT`: `MIDDLE` vira `MID`, `BOTTOM` vira `ADC` e `UTILITY` vira
+`SUPPORT`. Valores `INVALID`, `NONE`, vazios ou desconhecidos ficam como
+`A definir`. A lane principal conta todas as partidas disponíveis, ignora as
+partidas sem posição e, em caso de empate, escolhe a posição encontrada mais
+recentemente.
 
 O card de campeão considera todas as partidas de Ranked Solo/Duo que o Match-V5
 retornar para o PUUID, não apenas uma janela fixa. O percentual só é exibido
@@ -163,6 +173,8 @@ desenvolvedores com chave de produção aprovada.
 - [x] Conectar Match-V5 com paginação para o campeão mais jogado em todo o
       histórico disponível de Solo/Duo.
 - [x] Conectar Match-V5 para exibir as cinco partidas recentes de Solo/Duo.
+- [x] Normalizar a lane registrada por partida e calcular a lane principal no
+      histórico disponível de Solo/Duo.
 - [ ] Persistir Match-V5 para partidas recentes e contagem histórica por campeão.
 - [ ] Persistir ranking da atlética e calcular posições global/lane.
 - [ ] Substituir sessão local por autenticação/RSO em produção.

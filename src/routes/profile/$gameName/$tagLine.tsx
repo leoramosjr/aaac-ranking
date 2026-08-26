@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { ProfilePage } from '#/components/aaac/profile/profile-page'
+import { ProfileScreen } from '#/modules/profile/page/profile-screen'
 
 export const Route = createFileRoute('/profile/$gameName/$tagLine')({
   component: ProfileRoute,
@@ -9,5 +9,5 @@ export const Route = createFileRoute('/profile/$gameName/$tagLine')({
 function ProfileRoute() {
   const { gameName, tagLine } = Route.useParams()
 
-  return <ProfilePage gameName={gameName} tagLine={tagLine} />
+  return <ProfileScreen gameName={gameName} tagLine={tagLine} />
 }

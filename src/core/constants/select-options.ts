@@ -1,0 +1,17 @@
+export const academicCourses = [
+  'Ciência da Computação',
+  'Engenharia de Software',
+  'Engenharia',
+  'Design',
+  'Administração',
+  'Medicina',
+  'Direito',
+  'Arquitetura',
+  'Publicidade',
+  'Ciência de Dados',
+  'Psicologia',
+  'Jornalismo',
+  'Relações Internacionais',
+  'Economia',
+  'Fisioterapia',
+] as const
