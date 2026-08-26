@@ -1,0 +1,195 @@
+@import url('https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Sora:wght@400;600;700;800&display=swap');
+@import 'tailwindcss';
+
+:root {
+  color-scheme: dark;
+  --background: #1c1c1c;
+  --foreground: #eddfe7;
+  --surface: #21191f;
+  --surface-elevated: #2f282e;
+  --primary: #640168;
+  --primary-bright: #ffaaf7;
+  --accent: #6deee0;
+  --muted-foreground: #d4c1ce;
+  --border: rgba(109, 238, 224, 0.18);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-primary: var(--primary);
+  --color-primary-bright: var(--primary-bright);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --font-sans: 'Hanken Grotesk', sans-serif;
+  --font-display: 'Sora', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: 'Hanken Grotesk', sans-serif;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: var(--accent);
+  color: #181117;
+}
+
+.tech-grid {
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    linear-gradient(to right, rgba(109, 238, 224, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(109, 238, 224, 0.045) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.hero-backdrop {
+  background-image:
+    radial-gradient(
+      circle at 50% 40%,
+      rgba(100, 1, 104, 0.33) 0%,
+      transparent 52%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(10, 10, 10, 0.22) 0%,
+      rgba(10, 10, 10, 0.76) 100%
+    );
+}
+
+.tier-halo {
+  background: radial-gradient(
+    circle,
+    rgba(93, 0, 96, 0.4) 0%,
+    rgba(24, 17, 23, 0) 70%
+  );
+}
+
+.glitch-text {
+  position: relative;
+}
+
+.glitch-text::before,
+.glitch-text::after {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 100%;
+  content: attr(data-text);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.glitch-text::before {
+  left: 2px;
+  color: #6deee0;
+  clip-path: inset(24px 0 55% 0);
+  animation: glitch-anim 3s infinite linear alternate-reverse;
+}
+
+.glitch-text::after {
+  left: -2px;
+  color: #d777d1;
+  clip-path: inset(55% 0 24px 0);
+  animation: glitch-anim 2s infinite linear alternate-reverse;
+}
+
+.hover-cyan-glow:hover {
+  background-color: rgba(109, 238, 224, 0.05);
+  box-shadow:
+    inset 2px 0 0 #6deee0,
+    0 0 15px rgba(109, 238, 224, 0.1);
+}
+
+.angled-divider {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  width: 100%;
+  background: linear-gradient(90deg, #640168 0%, #6deee0 100%);
+  transform: skewY(-1deg);
+  transform-origin: bottom right;
+}
+
+.shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.shimmer::after {
+  position: absolute;
+  top: 0;
+  left: -100%;
+  height: 100%;
+  width: 50%;
+  background: linear-gradient(
+    to right,
+    transparent,
+    rgba(255, 255, 255, 0.2),
+    transparent
+  );
+  content: '';
+  transform: skewX(-20deg);
+  animation: shimmer 3s infinite;
+}
+
+.halo-master {
+  box-shadow: 0 0 32px rgba(138, 0, 142, 0.55);
+}
+
+.halo-challenger {
+  box-shadow:
+    0 0 40px rgba(109, 238, 224, 0.52),
+    inset 0 0 20px rgba(109, 238, 224, 0.18);
+}
+
+@keyframes shimmer {
+  100% {
+    left: 200%;
+  }
+}
+
+@keyframes glitch-anim {
+  0% {
+    clip-path: inset(31px 0 94px 0);
+  }
+  20% {
+    clip-path: inset(62px 0 42px 0);
+  }
+  40% {
+    clip-path: inset(16px 0 78px 0);
+  }
+  60% {
+    clip-path: inset(89px 0 13px 0);
+  }
+  80% {
+    clip-path: inset(45px 0 56px 0);
+  }
+  100% {
+    clip-path: inset(23px 0 81px 0);
+  }
+}
