@@ -7,8 +7,11 @@ import {
   Sparkles,
 } from 'lucide-react'
 
+import { getRankEmblemGlowClass } from '#/core/configs/rank-emblems'
 import { Badge } from '#/shared/components/ui/badge'
 import { Card, CardContent } from '#/shared/components/ui/card'
+import { RankEmblem } from '#/shared/components/rank-emblem'
+import { RiotProfileIcon } from '#/shared/components/riot-profile-icon'
 
 import type { RankingPlayer } from '#/modules/ranking/types/ranking.types'
 
@@ -28,21 +31,23 @@ const laneIcons = {
 
 function PlayerAvatar({ player }: { player: RankingPlayer }) {
   return (
-    <div
-      className={`flex size-12 shrink-0 items-center justify-center rounded-full border border-[#50434e] bg-gradient-to-br font-display text-sm font-extrabold text-white transition-colors group-hover:border-[#6deee0] ${player.avatarClass}`}
-    >
-      {player.initials}
-    </div>
+    <RiotProfileIcon
+      alt={`Ícone de perfil de ${player.handle}`}
+      className={`flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#50434e] bg-gradient-to-br font-display text-sm font-extrabold text-white transition-colors group-hover:border-[#6deee0] ${player.avatarClass}`}
+      fallback={player.handle.slice(0, 1).toUpperCase()}
+      profileIconId={player.profileIconId}
+    />
   )
 }
 
 function LeaderboardRow({ player }: { player: RankingPlayer }) {
   const LaneIcon = laneIcons[player.lane as keyof typeof laneIcons]
   const isDiamond = player.tier.startsWith('Diamond')
+  const rankGlowClass = getRankEmblemGlowClass(player.tier)
 
   return (
     <Card className="group hover-cyan-glow cursor-pointer border-[#50434e] bg-[#2f282e] transition-all">
-      <CardContent className="flex items-center gap-3 p-3 sm:gap-4 sm:p-4">
+      <CardContent className="flex min-h-[88px] items-center gap-3 p-3 sm:gap-4 sm:p-3">
         <div className="w-7 shrink-0 text-center font-display text-xl font-extrabold text-[#d4c1ce] transition-colors group-hover:text-[#6deee0] sm:w-8">
           {player.rank}
         </div>
@@ -53,10 +58,17 @@ function LeaderboardRow({ player }: { player: RankingPlayer }) {
           </div>
           <div className="truncate text-sm text-[#d4c1ce]">{player.course}</div>
         </div>
-        <div className="hidden min-w-28 text-right md:block">
-          <Badge variant={isDiamond ? 'subtle' : 'rank'}>{player.tier}</Badge>
-          <div className="mt-1 font-mono text-sm text-[#d4c1ce]">
-            {player.lp} LP
+        <div className="hidden min-w-40 items-center justify-end gap-2 text-right md:flex">
+          <RankEmblem
+            alt={`Emblema do elo ${player.tier}`}
+            className={`flex size-16 shrink-0 items-center justify-center overflow-hidden ${rankGlowClass}`}
+            tier={player.tier}
+          />
+          <div>
+            <Badge variant={isDiamond ? 'subtle' : 'rank'}>{player.tier}</Badge>
+            <div className="mt-1 font-mono text-sm text-[#d4c1ce]">
+              {player.lp} LP
+            </div>
           </div>
         </div>
         <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-[#50434e] bg-[#130c12] text-[#6deee0] md:size-auto md:border-0 md:bg-transparent">

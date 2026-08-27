@@ -1,5 +1,9 @@
 import { Shield, Star, Swords } from 'lucide-react'
 
+import { getRankEmblemGlowClass } from '#/core/configs/rank-emblems'
+import { RankEmblem } from '#/shared/components/rank-emblem'
+import { RiotProfileIcon } from '#/shared/components/riot-profile-icon'
+
 import type { RankingPlayer } from '#/modules/ranking/types/ranking.types'
 
 type RankingPodiumProps = {
@@ -14,11 +18,12 @@ function PlayerAvatar({
   position: number
 }) {
   return (
-    <div
-      className={`flex shrink-0 items-center justify-center rounded-lg border bg-gradient-to-br font-display font-extrabold text-white ${player.avatarClass} ${position === 1 ? 'size-24 border-[3px] border-[#8a008e] text-2xl shadow-[0_0_30px_rgba(138,0,142,0.6),0_0_15px_rgba(109,238,224,0.6)] md:size-32' : 'size-20 border-2 border-[#50434e] text-lg shadow-[0_0_20px_rgba(80,67,78,0.5)] md:size-24'}`}
-    >
-      {player.initials}
-    </div>
+    <RiotProfileIcon
+      alt={`Ícone de perfil de ${player.handle}`}
+      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-gradient-to-br font-display font-extrabold text-white ${player.avatarClass} ${position === 1 ? 'size-24 border-[3px] border-[#8a008e] text-2xl shadow-[0_0_30px_rgba(138,0,142,0.6),0_0_15px_rgba(109,238,224,0.6)] md:size-32' : 'size-20 border-2 border-[#50434e] text-lg shadow-[0_0_20px_rgba(80,67,78,0.5)] md:size-24'}`}
+      fallback={player.handle.slice(0, 1).toUpperCase()}
+      profileIconId={player.profileIconId}
+    />
   )
 }
 
@@ -30,6 +35,7 @@ function PodiumPlayer({
   position: number
 }) {
   const isFirst = position === 1
+  const rankGlowClass = getRankEmblemGlowClass(player.tier)
 
   return (
     <div
@@ -57,35 +63,42 @@ function PodiumPlayer({
           )}
         </div>
       </div>
-      <div
-        className={`relative w-full overflow-hidden rounded-lg border bg-[#2f282e] p-3 text-center md:p-4 ${isFirst ? 'border-[#8a008e]/50 shadow-[0_0_24px_rgba(93,0,96,0.55)]' : 'border-[#50434e]'}`}
-      >
-        {isFirst ? (
-          <div className="absolute left-0 top-0 h-1.5 w-full bg-gradient-to-r from-[#640168] via-[#8a008e] to-[#6deee0]" />
-        ) : null}
+      <div className="relative w-full pb-24">
+        <RankEmblem
+          alt={`Emblema do elo ${player.tier}`}
+          className={`pointer-events-none absolute left-1/2 z-20 flex -translate-x-1/2 items-center justify-center overflow-hidden opacity-95 ${isFirst ? '-bottom-8 size-40' : '-bottom-2 size-32'} ${rankGlowClass}`}
+          tier={player.tier}
+        />
         <div
-          className={`truncate font-display font-bold ${isFirst ? 'text-xl text-[#ffaaf7] md:text-2xl' : 'text-sm text-white md:text-base'}`}
+          className={`relative z-10 w-full overflow-hidden rounded-lg border bg-[#2f282e] p-3 text-center md:p-4 ${isFirst ? 'border-[#8a008e]/50 shadow-[0_0_24px_rgba(93,0,96,0.55)]' : 'border-[#50434e]'}`}
         >
-          {player.handle}
-        </div>
-        <div
-          className={`mt-1 font-mono text-[10px] font-bold uppercase tracking-[0.12em] ${isFirst ? 'text-[#8a008e]' : 'text-[#ffaaf7]'}`}
-        >
-          {player.tier}
-        </div>
-        <div className="mt-1 font-mono text-sm text-[#d4c1ce]">
-          {player.lp} LP
-        </div>
-        <div
-          className={`mt-3 rounded-sm py-1 font-mono text-[10px] font-bold uppercase tracking-[0.12em] ${isFirst ? 'bg-[#8a008e]/10 text-[#8a008e]' : 'bg-[#3b3239] text-[#6deee0]'}`}
-        >
-          {player.winRate}% WR
-        </div>
-        {isFirst ? (
-          <div className="mt-2 text-xs text-[#d4c1ce]">
-            {player.wins}W {player.losses}L
+          {isFirst ? (
+            <div className="absolute left-0 top-0 h-1.5 w-full bg-gradient-to-r from-[#640168] via-[#8a008e] to-[#6deee0]" />
+          ) : null}
+          <div
+            className={`truncate font-display font-bold ${isFirst ? 'text-xl text-[#ffaaf7] md:text-2xl' : 'text-sm text-white md:text-base'}`}
+          >
+            {player.handle}
           </div>
-        ) : null}
+          <div
+            className={`mt-1 font-mono text-[10px] font-bold uppercase tracking-[0.12em] ${isFirst ? 'text-[#8a008e]' : 'text-[#ffaaf7]'}`}
+          >
+            {player.tier}
+          </div>
+          <div className="mt-1 font-mono text-sm text-[#d4c1ce]">
+            {player.lp} LP
+          </div>
+          <div
+            className={`mt-3 rounded-sm py-1 font-mono text-[10px] font-bold uppercase tracking-[0.12em] ${isFirst ? 'bg-[#8a008e]/10 text-[#8a008e]' : 'bg-[#3b3239] text-[#6deee0]'}`}
+          >
+            {player.winRate}% WR
+          </div>
+          {isFirst ? (
+            <div className="mt-2 text-xs text-[#d4c1ce]">
+              {player.wins}W {player.losses}L
+            </div>
+          ) : null}
+        </div>
       </div>
     </div>
   )

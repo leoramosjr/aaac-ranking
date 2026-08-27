@@ -7,6 +7,7 @@ export type RankingPlayer = {
   tier: string
   lp: number
   lane: string
+  profileIconId?: number | null
   winRate: number
   wins: number
   losses: number

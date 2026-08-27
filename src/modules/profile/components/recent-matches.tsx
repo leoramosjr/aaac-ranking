@@ -1,5 +1,6 @@
 import { ArrowRight, Crosshair } from 'lucide-react'
 
+import { RiotChampionIcon } from '#/shared/components/riot-champion-icon'
 import { Card } from '#/shared/components/ui/card'
 
 import type { RecentMatch } from '#/modules/profile/types/profile.types'
@@ -18,11 +19,12 @@ function MatchAvatar({ match }: { match: RecentMatch }) {
       : 'from-[#d4c1ce] via-[#3b3239] to-[#130c12]'
 
   return (
-    <div
-      className={`flex size-10 shrink-0 items-center justify-center rounded bg-gradient-to-br font-display text-xs font-extrabold text-white ${avatarClass} ${match.outcome === 'defeat' ? 'grayscale' : ''}`}
-    >
-      {initials}
-    </div>
+    <RiotChampionIcon
+      alt={`Ícone do campeão ${match.champion}`}
+      championName={match.champion}
+      className={`flex size-10 shrink-0 items-center justify-center overflow-hidden rounded bg-gradient-to-br font-display text-xs font-extrabold text-white ${avatarClass} ${match.outcome === 'defeat' ? 'grayscale' : ''}`}
+      fallback={initials}
+    />
   )
 }
 

@@ -391,4 +391,7 @@ export const rankingPlayers: RankingPlayer[] = [
     initials: 'BG',
     avatarClass: 'from-[#ffaaf7] via-[#21191f] to-[#640168]',
   },
-]
+].map((player) => ({
+  ...player,
+  profileIconId: 29 + (player.rank % 10),
+}))

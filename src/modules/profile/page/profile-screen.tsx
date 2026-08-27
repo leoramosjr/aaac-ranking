@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import {
   CheckCircle2,
-  Gem,
   RefreshCw,
   Route as RouteIcon,
   Swords,
@@ -9,12 +8,15 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
+import { getRankEmblemGlowClass } from '#/core/configs/rank-emblems'
 import { RecentMatches } from '#/modules/profile/components/recent-matches'
 import { profileData } from '#/modules/profile/mocks/profile.mock'
 import { mockRiotAccount } from '#/modules/riot/mocks/riot.mock'
 import { lookupRiotAccount } from '#/modules/riot/services/riot-api'
 import { MobileNav } from '#/shared/components/navigation/mobile-nav'
 import { SiteHeader } from '#/shared/components/layouts/site-header'
+import { RankEmblem } from '#/shared/components/rank-emblem'
+import { RiotProfileIcon } from '#/shared/components/riot-profile-icon'
 import { Button } from '#/shared/components/ui/button'
 import { Card, CardContent } from '#/shared/components/ui/card'
 import {
@@ -119,12 +121,15 @@ function ProfileIdentity({
 }) {
   return (
     <Card className="relative overflow-hidden border-[#50434e] bg-[#2f282e] md:col-span-8">
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#640168] to-[#1c1c1c] opacity-90" />
-      <CardContent className="relative z-10 flex flex-col items-center gap-4 p-5 md:flex-row md:items-start md:p-6">
+      <div className="pointer-events-none absolute inset-0 bg-linear-to-r from-[#640168] to-[#1c1c1c] opacity-90" />
+      <CardContent className="relative z-10 flex flex-col items-center gap-4 p-5 md:flex-row md:items-start md:p-6 h-fit">
         <div className="relative shrink-0">
-          <div className="flex size-24 items-center justify-center rounded-full border-2 border-[#6deee0] bg-gradient-to-br from-[#6deee0] via-[#640168] to-[#130c12] font-display text-2xl font-extrabold text-white shadow-[0_0_20px_rgba(109,238,224,0.48)] md:size-32">
-            LR
-          </div>
+          <RiotProfileIcon
+            alt={`Ícone de perfil de ${profile.riotId}`}
+            className="size-24 overflow-hidden rounded-full border-2 border-[#6deee0] bg-linear-to-br from-[#6deee0] via-[#640168] to-[#130c12] font-display text-2xl font-extrabold text-white shadow-[0_0_20px_rgba(109,238,224,0.48)] md:size-32"
+            fallback={profile.riotId.slice(0, 1).toUpperCase()}
+            profileIconId={profile.profileIconId}
+          />
           <div className="absolute bottom-1 right-1 size-4 animate-pulse rounded-full border-2 border-[#2f282e] bg-[#6deee0]" />
         </div>
         <div className="flex min-w-0 flex-1 flex-col items-center text-center md:items-start md:text-left">
@@ -220,17 +225,21 @@ function ProfileMetric({
 }
 
 function RankCard({ profile }: { profile: ProfileViewModel }) {
+  const rankGlowClass = getRankEmblemGlowClass(profile.tier)
+
   return (
-    <Card className="relative flex flex-col items-center justify-center overflow-hidden border-[#50434e] bg-[#2f282e] p-6 shadow-[0_0_28px_rgba(93,0,96,0.45)] md:col-span-4">
+    <Card className="relative flex flex-col items-center justify-center overflow-visible border-[#50434e] bg-[#2f282e] p-2 shadow-[0_0_28px_rgba(93,0,96,0.45)] md:col-span-4">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(93,0,96,0.35),_transparent_65%)]" />
-      <div className="relative z-10 mb-3 flex size-24 items-center justify-center rounded-full border border-[#ffaaf7]/40 bg-gradient-to-br from-[#8a008e] via-[#640168] to-[#21191f] shadow-[0_0_24px_rgba(138,0,142,0.6)]">
-        <Gem className="size-14 text-[#6deee0] drop-shadow-[0_0_8px_rgba(109,238,224,0.65)]" />
-      </div>
+      <RankEmblem
+        alt={`Emblema do elo ${profile.tier}`}
+        className={`relative z-10 mb-3 flex size-24 -translate-y-1 scale-[1.35] items-center justify-center overflow-hidden ${rankGlowClass}`}
+        tier={profile.tier}
+      />
       <div className="relative z-10 text-center">
-        <div className="font-display text-xl font-bold tracking-wide text-[#ffaaf7]">
+        <div className="font-display text-lg font-bold leading-6 tracking-wide text-[#ffaaf7]">
           {profile.tier}
         </div>
-        <div className="font-display text-2xl font-extrabold text-[#6deee0]">
+        <div className="font-display text-xl font-extrabold leading-7 text-[#6deee0]">
           {profile.lp} LP
         </div>
       </div>
