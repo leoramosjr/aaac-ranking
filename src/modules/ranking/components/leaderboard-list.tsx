@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 
 import { getRankEmblemGlowClass } from '#/core/configs/rank-emblems'
+import { getAvatarGradient } from '#/core/lib/utils'
 import { Badge } from '#/shared/components/ui/badge'
 import { Card, CardContent } from '#/shared/components/ui/card'
 import { RankEmblem } from '#/shared/components/rank-emblem'
@@ -32,21 +33,22 @@ const laneIcons = {
 function PlayerAvatar({ player }: { player: RankingPlayer }) {
   return (
     <RiotProfileIcon
-      alt={`Ícone de perfil de ${player.handle}`}
-      className={`flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#50434e] bg-gradient-to-br font-display text-sm font-extrabold text-white transition-colors group-hover:border-[#6deee0] ${player.avatarClass}`}
-      fallback={player.handle.slice(0, 1).toUpperCase()}
-      profileIconId={player.profileIconId}
+      alt={`Ícone de perfil de ${player.nickname}`}
+      className={`flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#50434e] bg-gradient-to-br font-display text-sm font-extrabold text-white transition-colors group-hover:border-[#6deee0] ${getAvatarGradient(player.nickname)}`}
+      fallback={player.nickname.slice(0, 1).toUpperCase()}
     />
   )
 }
 
 function LeaderboardRow({ player }: { player: RankingPlayer }) {
-  const LaneIcon = laneIcons[player.lane as keyof typeof laneIcons]
-  const isDiamond = player.tier.startsWith('Diamond')
-  const rankGlowClass = getRankEmblemGlowClass(player.tier)
+  const LaneIcon = player.lane
+    ? laneIcons[player.lane as keyof typeof laneIcons]
+    : null
+  const tierLabel = `${player.tier} ${player.division}`.trim()
+  const rankGlowClass = getRankEmblemGlowClass(tierLabel)
 
   return (
-    <Card className="group hover-cyan-glow cursor-pointer border-[#50434e] bg-[#2f282e] transition-all">
+    <Card className="group hover-cyan-glow border-[#50434e] bg-[#2f282e] transition-all">
       <CardContent className="flex min-h-[88px] items-center gap-3 p-3 sm:gap-4 sm:p-3">
         <div className="w-7 shrink-0 text-center font-display text-xl font-extrabold text-[#d4c1ce] transition-colors group-hover:text-[#6deee0] sm:w-8">
           {player.rank}
@@ -54,30 +56,31 @@ function LeaderboardRow({ player }: { player: RankingPlayer }) {
         <PlayerAvatar player={player} />
         <div className="min-w-0 flex-1">
           <div className="truncate font-display text-sm font-bold text-white transition-colors group-hover:text-white sm:text-base">
-            {player.handle}
+            {player.nickname}
           </div>
-          <div className="truncate text-sm text-[#d4c1ce]">{player.course}</div>
         </div>
         <div className="hidden min-w-40 items-center justify-end gap-2 text-right md:flex">
           <RankEmblem
-            alt={`Emblema do elo ${player.tier}`}
+            alt={`Emblema do elo ${tierLabel}`}
             className={`flex size-16 shrink-0 items-center justify-center overflow-hidden ${rankGlowClass}`}
-            tier={player.tier}
+            tier={tierLabel}
           />
           <div>
-            <Badge variant={isDiamond ? 'subtle' : 'rank'}>{player.tier}</Badge>
+            <Badge variant="rank">{tierLabel}</Badge>
             <div className="mt-1 font-mono text-sm text-[#d4c1ce]">
-              {player.lp} LP
+              {player.leaguePoints} LP
             </div>
           </div>
         </div>
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-[#50434e] bg-[#130c12] text-[#6deee0] md:size-auto md:border-0 md:bg-transparent">
-          <LaneIcon className="size-4" />
-          <span className="sr-only">{player.lane}</span>
-        </div>
+        {LaneIcon ? (
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-[#50434e] bg-[#130c12] text-[#6deee0] md:size-auto md:border-0 md:bg-transparent">
+            <LaneIcon className="size-4" />
+            <span className="sr-only">{player.lane}</span>
+          </div>
+        ) : null}
         <div className="flex min-w-16 flex-col justify-center text-right sm:min-w-20">
           <div className="font-display text-lg font-extrabold text-[#6deee0]">
-            {player.winRate}%
+            {Math.round(player.winRate * 100)}%
           </div>
           <div className="hidden text-sm text-[#d4c1ce] md:block">
             {player.wins}W {player.losses}L
@@ -103,7 +106,7 @@ export function LeaderboardList({
         <div className="text-right">Win Rate</div>
       </div>
       {players.map((player) => (
-        <LeaderboardRow key={player.handle} player={player} />
+        <LeaderboardRow key={player.nickname} player={player} />
       ))}
       {hasMore ? (
         <button

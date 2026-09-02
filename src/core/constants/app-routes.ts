@@ -1,5 +1,3 @@
-export function getProfilePath(gameName: string, tagLine: string) {
-  return `/profile/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine.replace(/^#/, ''))}`
+export function getProfilePath(playerId: number) {
+  return `/profile/${playerId}`
 }
-
-export const defaultProfilePath = getProfilePath('Yahkiin', 'BR1')

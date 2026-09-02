@@ -1,6 +1,5 @@
 import {
   Gamepad2,
-  GraduationCap,
   MapPin,
   Trophy,
   TrendingUp,
@@ -8,35 +7,71 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
+import { useChampionCatalog } from '#/core/hooks/use-champion-catalog'
+import { useRankingStats } from '#/modules/ranking/hooks/use-ranking'
 import { SectionHeading } from '#/shared/components/section-heading'
 import { Card, CardContent } from '#/shared/components/ui/card'
 
-type CommunityStat = {
-  value: string
-  label: string
-  icon: LucideIcon
-  featured?: boolean
+function mostFrequentKey(distribution: Partial<Record<string, number>>) {
+  const entries = Object.entries(distribution).filter(
+    (entry): entry is [string, number] => entry[1] !== undefined,
+  )
+  if (entries.length === 0) return null
+
+  return entries.reduce((best, current) => (current[1] > best[1] ? current : best))[0]
 }
 
-const stats: CommunityStat[] = [
-  { value: '247', label: 'Jogadores registrados', icon: Users },
-  { value: 'Platina II', label: 'Elo médio global', icon: TrendingUp },
-  {
-    value: 'Eng. de Software',
-    label: 'Curso mais popular',
-    icon: GraduationCap,
-  },
-  { value: 'MID', label: 'Lane mais popular', icon: MapPin },
-  { value: "Kai'Sa", label: 'Campeão mais jogado', icon: Gamepad2 },
-  {
-    value: '18',
-    label: 'Jogadores Master+',
-    icon: Trophy,
-    featured: true,
-  },
-]
-
 export function CommunityStats() {
+  const statsQuery = useRankingStats()
+  const { data: championCatalog } = useChampionCatalog()
+  const stats = statsQuery.data
+
+  if (!stats) return null
+
+  const topChampion = stats.topChampions.at(0)
+  const topChampionName =
+    topChampion && championCatalog
+      ? (championCatalog[topChampion.championId] ?? `Campeão ${topChampion.championId}`)
+      : null
+  const mastersPlus =
+    (stats.tierDistribution.MASTER ?? 0) +
+    (stats.tierDistribution.GRANDMASTER ?? 0) +
+    (stats.tierDistribution.CHALLENGER ?? 0)
+
+  const cards: Array<{
+    value: string
+    label: string
+    icon: LucideIcon
+    featured?: boolean
+  }> = [
+    {
+      value: String(stats.totalRankedPlayers),
+      label: 'Jogadores no ranking',
+      icon: Users,
+    },
+    {
+      value: `${Math.round(stats.averageWinRate * 100)}%`,
+      label: 'Win rate médio',
+      icon: TrendingUp,
+    },
+    {
+      value: mostFrequentKey(stats.roleDistribution) ?? '—',
+      label: 'Lane mais popular',
+      icon: MapPin,
+    },
+    {
+      value: topChampionName ?? '—',
+      label: 'Campeão mais jogado',
+      icon: Gamepad2,
+    },
+    {
+      value: String(mastersPlus),
+      label: 'Jogadores Master+',
+      icon: Trophy,
+      featured: true,
+    },
+  ]
+
   return (
     <section
       id="about"
@@ -44,7 +79,7 @@ export function CommunityStats() {
     >
       <SectionHeading eyebrow="Dados da comunidade" title="Ecossistema PUCRS" />
       <div className="mt-10 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-        {stats.map(({ value, label, icon: Icon, featured }) => (
+        {cards.map(({ value, label, icon: Icon, featured }) => (
           <Card
             key={label}
             className={

@@ -1,2 +1,1 @@
-export type AuthStep =
-  'credentials' | 'verify' | 'academic' | 'riot' | 'complete'
+export type AuthStep = 'credentials' | 'verify' | 'riot' | 'complete'
