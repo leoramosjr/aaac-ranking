@@ -1,6 +1,7 @@
 import { Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
+import { toApiRole, toLane } from '#/core/lib/lanes'
 import { LeaderboardList } from '#/modules/ranking/components/leaderboard-list'
 import { RankingFilters } from '#/modules/ranking/components/ranking-filters'
 import { RankingPodium } from '#/modules/ranking/components/ranking-podium'
@@ -24,7 +25,7 @@ function toRankingPlayer(entry: RankingEntry): RankingPlayer {
     tier: entry.tier,
     division: entry.division,
     leaguePoints: entry.leaguePoints,
-    lane: entry.lane,
+    lane: toLane(entry.lane),
     winRate: entry.winRate,
     wins: entry.wins,
     losses: entry.losses,
@@ -44,7 +45,7 @@ export function RankingScreen() {
     page,
     size: pageSize,
     search: search.trim() || undefined,
-    role: filters.lane !== 'Todas' ? filters.lane : undefined,
+    role: toApiRole(filters.lane),
     tier: filters.tier !== 'Todos' ? filters.tier : undefined,
   })
 

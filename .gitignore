@@ -11,3 +11,6 @@ dist-ssr
 .vinxi
 __unconfig*
 todos.json
+
+dev-with-node.cmd
+.claude/launch.json

@@ -108,13 +108,20 @@ function LinkRiotAccountPrompt() {
 export function MyProfileScreen() {
   const meQuery = useMe()
 
+  // O backend responde 401/403 quando o token expira; outras falhas (rede, 5xx)
+  // não devem encerrar a sessão.
+  const sessionExpired =
+    meQuery.error instanceof ApiError &&
+    (meQuery.error.status === 401 || meQuery.error.status === 403)
+
   useEffect(() => {
-    if (!isAuthenticated()) {
+    if (sessionExpired) endSession()
+    if (sessionExpired || !isAuthenticated()) {
       window.location.href = '/login'
     }
-  }, [])
+  }, [sessionExpired])
 
-  if (meQuery.isPending) {
+  if (meQuery.isPending || sessionExpired) {
     return (
       <div className="min-h-screen bg-[#181117] text-[#eddfe7]">
         <SiteHeader activePage="profile" />
@@ -123,9 +130,20 @@ export function MyProfileScreen() {
   }
 
   if (meQuery.isError) {
-    endSession()
-    window.location.href = '/login'
-    return null
+    return (
+      <div className="min-h-screen bg-[#181117] text-[#eddfe7]">
+        <SiteHeader activePage="profile" />
+        <main className="mx-auto flex max-w-lg flex-col items-center gap-4 px-4 py-16 text-center">
+          <p className="text-sm text-[#d4c1ce]">
+            Não foi possível carregar sua conta agora.
+          </p>
+          <Button onClick={() => void meQuery.refetch()} variant="outline">
+            Tentar novamente
+          </Button>
+        </main>
+        <MobileNav activePage="profile" />
+      </div>
+    )
   }
 
   if (!meQuery.data.riotAccount) {

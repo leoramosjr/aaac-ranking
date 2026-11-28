@@ -8,6 +8,7 @@ import {
 import type { LucideIcon } from 'lucide-react'
 
 import { useChampionCatalog } from '#/core/hooks/use-champion-catalog'
+import { toLane } from '#/core/lib/lanes'
 import { useRankingStats } from '#/modules/ranking/hooks/use-ranking'
 import { SectionHeading } from '#/shared/components/section-heading'
 import { Card, CardContent } from '#/shared/components/ui/card'
@@ -55,7 +56,7 @@ export function CommunityStats() {
       icon: TrendingUp,
     },
     {
-      value: mostFrequentKey(stats.roleDistribution) ?? '—',
+      value: toLane(mostFrequentKey(stats.roleDistribution)) ?? '—',
       label: 'Lane mais popular',
       icon: MapPin,
     },

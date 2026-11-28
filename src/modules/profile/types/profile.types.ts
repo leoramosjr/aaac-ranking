@@ -1,4 +1,4 @@
-import type { Lane } from '#/modules/riot/types/riot.types'
+import type { Lane } from '#/core/lib/lanes'
 
 export type MatchOutcome = 'victory' | 'defeat'
 

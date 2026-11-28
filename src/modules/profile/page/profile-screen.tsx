@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { ApiError } from '#/core/api/client'
 import { getRankEmblemGlowClass } from '#/core/configs/rank-emblems'
 import { useChampionCatalog } from '#/core/hooks/use-champion-catalog'
+import { toLane } from '#/core/lib/lanes'
 import { RecentMatches } from '#/modules/profile/components/recent-matches'
 import { useMe, useSyncRiotAccount } from '#/modules/profile/hooks/use-me'
 import {
@@ -59,7 +60,7 @@ function toRecentMatch(
     kills: entry.kills,
     deaths: entry.deaths,
     assists: entry.assists,
-    lane: (entry.lane as RecentMatch['lane']) ?? null,
+    lane: toLane(entry.lane),
     playedAt: formatPlayedAt(entry.gameStart),
   }
 }
@@ -379,7 +380,11 @@ export function ProfileScreen({ playerId }: { playerId: number }) {
   const profile = profileQuery.data
   const authenticatedProfile =
     profile && isAuthenticatedPlayerResponse(profile) ? profile : null
-  const publicProfile = authenticatedProfile?.profile ?? profile ?? null
+  const publicProfile = profile
+    ? isAuthenticatedPlayerResponse(profile)
+      ? profile.profile
+      : profile
+    : null
 
   if (!publicProfile) {
     return (
@@ -400,6 +405,7 @@ export function ProfileScreen({ playerId }: { playerId: number }) {
     )
   }
 
+  const mainLane = toLane(publicProfile.lane)
   const riotId = authenticatedProfile
     ? `${publicProfile.nickname}#${authenticatedProfile.tagLine}`
     : publicProfile.nickname
@@ -422,7 +428,7 @@ export function ProfileScreen({ playerId }: { playerId: number }) {
             cooldown={cooldown}
             course={authenticatedProfile?.courseName ?? null}
             isUpdating={syncMutation.isPending}
-            lane={publicProfile.lane}
+            lane={mainLane}
             name={authenticatedProfile?.fullName ?? null}
             onUpdate={() => void handleUpdate()}
             position={publicProfile.position}
@@ -445,7 +451,7 @@ export function ProfileScreen({ playerId }: { playerId: number }) {
         <section className="grid grid-cols-1 gap-3 lg:grid-cols-12">
           <div className="flex flex-col gap-3 lg:col-span-4">
             <SeasonStats
-              lane={publicProfile.lane}
+              lane={mainLane}
               losses={publicProfile.losses ?? 0}
               winRate={publicProfile.winRate ?? 0}
               wins={publicProfile.wins ?? 0}
