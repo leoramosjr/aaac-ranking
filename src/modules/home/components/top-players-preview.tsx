@@ -1,73 +1,33 @@
 import { ArrowRight, Crown } from 'lucide-react'
 
+import { getAvatarGradient } from '#/core/lib/utils'
+import { useRanking } from '#/modules/ranking/hooks/use-ranking'
 import { SectionHeading } from '#/shared/components/section-heading'
 import { Badge } from '#/shared/components/ui/badge'
 import { Card, CardContent } from '#/shared/components/ui/card'
 
-type Player = {
-  rank: number
-  handle: string
-  course: string
-  tier: string
-  lp: number
-  initials: string
-  avatarClass: string
-  highlight?: 'challenger' | 'master'
-}
+import type { RankingEntry } from '#/core/api/types'
 
-const topPlayers: Player[] = [
-  {
-    rank: 1,
-    handle: 'FakerGaúcho',
-    course: 'Ciência da Computação',
-    tier: 'Challenger',
-    lp: 854,
-    initials: 'FG',
-    avatarClass: 'from-[#6deee0] via-[#640168] to-[#130c12]',
-    highlight: 'challenger',
-  },
-  {
-    rank: 2,
-    handle: 'xX_Slayer_Xx',
-    course: 'Engenharia de Software',
-    tier: 'Grandmaster',
-    lp: 612,
-    initials: 'XS',
-    avatarClass: 'from-[#ffaaf7] via-[#640168] to-[#21191f]',
-  },
-  {
-    rank: 3,
-    handle: 'MidDiff',
-    course: 'Sistemas de Informação',
-    tier: 'Master',
-    lp: 420,
-    initials: 'MD',
-    avatarClass: 'from-[#d4c1ce] via-[#3b3239] to-[#130c12]',
-    highlight: 'master',
-  },
-]
-
-function PlayerAvatar({ player }: { player: Player }) {
+function PlayerAvatar({ player }: { player: RankingEntry }) {
   return (
     <div
-      className={`flex size-12 shrink-0 items-center justify-center rounded-full border border-[#d4c1ce]/40 bg-gradient-to-br font-display text-sm font-extrabold text-white shadow-[0_0_16px_rgba(109,238,224,0.18)] ${player.avatarClass} ${player.rank === 1 ? 'size-16 border-2 border-[#6deee0] shadow-[0_0_20px_rgba(109,238,224,0.55)]' : ''}`}
+      className={`flex size-12 shrink-0 items-center justify-center rounded-full border border-[#d4c1ce]/40 bg-gradient-to-br font-display text-sm font-extrabold text-white shadow-[0_0_16px_rgba(109,238,224,0.18)] ${getAvatarGradient(player.nickname)} ${player.position === 1 ? 'size-16 border-2 border-[#6deee0] shadow-[0_0_20px_rgba(109,238,224,0.55)]' : ''}`}
     >
-      {player.initials}
+      {player.nickname.slice(0, 2).toUpperCase()}
     </div>
   )
 }
 
-function PlayerRow({ player }: { player: Player }) {
-  const isFirst = player.rank === 1
+function PlayerRow({ player }: { player: RankingEntry }) {
+  const isFirst = player.position === 1
+  const tierLabel = `${player.tier} ${player.division}`.trim()
 
   return (
     <Card
       className={
         isFirst
           ? 'halo-challenger relative z-20 overflow-hidden border-2 border-[#6deee0] bg-[#2f282e]/80'
-          : player.highlight === 'master'
-            ? 'halo-master relative z-10 overflow-hidden border-[#ffaaf7]/50 bg-[#2f282e]'
-            : 'relative z-10 overflow-hidden border-[#50434e]/70 bg-[#2f282e] transition-all hover:border-[#ffaaf7]/50'
+          : 'relative z-10 overflow-hidden border-[#50434e]/70 bg-[#2f282e] transition-all hover:border-[#ffaaf7]/50'
       }
     >
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#6deee0]/10 via-transparent to-transparent opacity-60" />
@@ -76,22 +36,19 @@ function PlayerRow({ player }: { player: Player }) {
           <div
             className={`w-6 shrink-0 text-center font-display text-xl font-extrabold italic ${isFirst ? 'text-[#6deee0] drop-shadow-[0_0_8px_rgba(109,238,224,0.8)]' : 'text-[#d4c1ce]'}`}
           >
-            {player.rank}
+            {player.position}
           </div>
           <PlayerAvatar player={player} />
           <div className="min-w-0">
             <div className="truncate font-display text-base font-bold uppercase text-white sm:text-lg">
-              {player.handle}
-            </div>
-            <div className="truncate text-sm text-[#d4c1ce]">
-              {player.course}
+              {player.nickname}
             </div>
           </div>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
-          <Badge variant={isFirst ? 'default' : 'rank'}>{player.tier}</Badge>
+          <Badge variant={isFirst ? 'default' : 'rank'}>{tierLabel}</Badge>
           <span className="font-mono text-sm font-bold text-white">
-            {player.lp} LP
+            {player.leaguePoints} LP
           </span>
         </div>
       </CardContent>
@@ -100,6 +57,9 @@ function PlayerRow({ player }: { player: Player }) {
 }
 
 export function TopPlayersPreview() {
+  const rankingQuery = useRanking({ page: 0, size: 3 })
+  const topPlayers = rankingQuery.data?.content ?? []
+
   return (
     <section
       id="top-players"
@@ -119,14 +79,20 @@ export function TopPlayersPreview() {
           </a>
         }
       />
-      <div className="mt-10 flex flex-col gap-2">
-        {topPlayers.map((player) => (
-          <PlayerRow key={player.handle} player={player} />
-        ))}
-      </div>
+      {topPlayers.length > 0 ? (
+        <div className="mt-10 flex flex-col gap-2">
+          {topPlayers.map((player) => (
+            <PlayerRow key={player.nickname} player={player} />
+          ))}
+        </div>
+      ) : !rankingQuery.isPending ? (
+        <p className="mt-10 text-sm text-[#d4c1ce]">
+          Ainda não há jogadores ranqueados na comunidade.
+        </p>
+      ) : null}
       <div className="mt-6 flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#d4c1ce]">
         <Crown className="size-4 text-[#6deee0]" />
-        Dados demonstrativos da temporada atual
+        Dados da temporada atual
       </div>
     </section>
   )

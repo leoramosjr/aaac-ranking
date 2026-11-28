@@ -14,7 +14,8 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as RankingRouteImport } from './routes/ranking'
 import { Route as RegisterRouteImport } from './routes/register'
-import { Route as ProfileGameNameTagLineRouteImport } from './routes/profile/$gameName/$tagLine'
+import { Route as ProfileIndexRouteImport } from './routes/profile/index'
+import { Route as ProfilePlayerIdRouteImport } from './routes/profile/$playerId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -41,9 +42,14 @@ const RegisterRoute = RegisterRouteImport.update({
   path: '/register',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ProfileGameNameTagLineRoute = ProfileGameNameTagLineRouteImport.update({
-  id: '/$gameName/$tagLine',
-  path: '/$gameName/$tagLine',
+const ProfileIndexRoute = ProfileIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ProfileRoute,
+} as any)
+const ProfilePlayerIdRoute = ProfilePlayerIdRouteImport.update({
+  id: '/$playerId',
+  path: '/$playerId',
   getParentRoute: () => ProfileRoute,
 } as any)
 
@@ -53,15 +59,16 @@ export interface FileRoutesByFullPath {
   '/profile': typeof ProfileRouteWithChildren
   '/ranking': typeof RankingRoute
   '/register': typeof RegisterRoute
-  '/profile/$gameName/$tagLine': typeof ProfileGameNameTagLineRoute
+  '/profile/$playerId': typeof ProfilePlayerIdRoute
+  '/profile/': typeof ProfileIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
-  '/profile': typeof ProfileRouteWithChildren
   '/ranking': typeof RankingRoute
   '/register': typeof RegisterRoute
-  '/profile/$gameName/$tagLine': typeof ProfileGameNameTagLineRoute
+  '/profile/$playerId': typeof ProfilePlayerIdRoute
+  '/profile': typeof ProfileIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -70,7 +77,8 @@ export interface FileRoutesById {
   '/profile': typeof ProfileRouteWithChildren
   '/ranking': typeof RankingRoute
   '/register': typeof RegisterRoute
-  '/profile/$gameName/$tagLine': typeof ProfileGameNameTagLineRoute
+  '/profile/$playerId': typeof ProfilePlayerIdRoute
+  '/profile/': typeof ProfileIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -80,15 +88,16 @@ export interface FileRouteTypes {
     | '/profile'
     | '/ranking'
     | '/register'
-    | '/profile/$gameName/$tagLine'
+    | '/profile/$playerId'
+    | '/profile/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/login'
-    | '/profile'
     | '/ranking'
     | '/register'
-    | '/profile/$gameName/$tagLine'
+    | '/profile/$playerId'
+    | '/profile'
   id:
     | '__root__'
     | '/'
@@ -96,7 +105,8 @@ export interface FileRouteTypes {
     | '/profile'
     | '/ranking'
     | '/register'
-    | '/profile/$gameName/$tagLine'
+    | '/profile/$playerId'
+    | '/profile/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -144,22 +154,31 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/profile/$gameName/$tagLine': {
-      id: '/profile/$gameName/$tagLine'
-      path: '/$gameName/$tagLine'
-      fullPath: '/profile/$gameName/$tagLine'
-      preLoaderRoute: typeof ProfileGameNameTagLineRouteImport
+    '/profile/': {
+      id: '/profile/'
+      path: '/'
+      fullPath: '/profile/'
+      preLoaderRoute: typeof ProfileIndexRouteImport
+      parentRoute: typeof ProfileRoute
+    }
+    '/profile/$playerId': {
+      id: '/profile/$playerId'
+      path: '/$playerId'
+      fullPath: '/profile/$playerId'
+      preLoaderRoute: typeof ProfilePlayerIdRouteImport
       parentRoute: typeof ProfileRoute
     }
   }
 }
 
 interface ProfileRouteChildren {
-  ProfileGameNameTagLineRoute: typeof ProfileGameNameTagLineRoute
+  ProfilePlayerIdRoute: typeof ProfilePlayerIdRoute
+  ProfileIndexRoute: typeof ProfileIndexRoute
 }
 
 const ProfileRouteChildren: ProfileRouteChildren = {
-  ProfileGameNameTagLineRoute: ProfileGameNameTagLineRoute,
+  ProfilePlayerIdRoute: ProfilePlayerIdRoute,
+  ProfileIndexRoute: ProfileIndexRoute,
 }
 
 const ProfileRouteWithChildren =

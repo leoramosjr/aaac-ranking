@@ -1,7 +1,5 @@
 import { BarChart3, Home, UserRound, Users } from 'lucide-react'
 
-import { defaultProfilePath } from '#/core/constants/app-routes'
-
 const items: Array<{
   label: string
   icon: typeof Home
@@ -19,7 +17,7 @@ const items: Array<{
   {
     label: 'Profile',
     icon: UserRound,
-    href: defaultProfilePath,
+    href: '/profile',
     page: 'profile',
   },
 ]

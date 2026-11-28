@@ -1,7 +1,6 @@
 import { Bell, Menu, Search, Settings, X } from 'lucide-react'
 import { useState } from 'react'
 
-import { defaultProfilePath } from '#/core/constants/app-routes'
 import { BrandMark } from '#/shared/components/brand-mark'
 import { Button } from '#/shared/components/ui/button'
 import { Input } from '#/shared/components/ui/input'
@@ -78,7 +77,7 @@ export function SiteHeader({
             </Button>
           </div>
           <a
-            href={defaultProfilePath}
+            href="/profile"
             className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#ffaaf7] transition-colors hover:text-[#6deee0]"
           >
             Profile

@@ -6,26 +6,25 @@ import {
   ExternalLink,
   LoaderCircle,
   Radio,
-  UserRound,
 } from 'lucide-react'
 import { useState } from 'react'
 
-import { defaultProfilePath } from '#/core/constants/app-routes'
-import { academicCourses } from '#/core/constants/select-options'
+import { ApiError } from '#/core/api/client'
+import { useCourses } from '#/core/hooks/use-courses'
 import { AuthShell } from '#/modules/auth/components/auth-shell'
-import { mockRiotAccount } from '#/modules/riot/mocks/riot.mock'
-import { lookupRiotAccount } from '#/modules/riot/services/riot-api'
+import {
+  useLogin,
+  useRegister,
+  useResendVerification,
+  useVerifyEmail,
+} from '#/modules/auth/hooks/use-auth'
+import { useLinkRiotAccount } from '#/modules/profile/hooks/use-me'
 import { Badge } from '#/shared/components/ui/badge'
 import { Button } from '#/shared/components/ui/button'
 import { Card } from '#/shared/components/ui/card'
 import { Input } from '#/shared/components/ui/input'
-import { saveAuthSession } from '#/shared/services/auth-session'
 
 import type { AuthStep } from '#/modules/auth/types/auth.types'
-import type {
-  RiotLookupAccount,
-  RiotLookupResult,
-} from '#/modules/riot/types/riot.types'
 
 type Credentials = {
   fullName: string
@@ -40,16 +39,13 @@ type RiotId = {
 }
 
 const initialCredentials: Credentials = {
-  fullName: 'Leonardo Ramos',
-  email: 'leonardo.ramos002@edu.pucrs.br',
+  fullName: '',
+  email: '',
   password: '',
   confirmPassword: '',
 }
 
-const initialRiotId: RiotId = {
-  gameName: 'Yahkiin',
-  tagLine: 'BR1',
-}
+const initialRiotId: RiotId = { gameName: '', tagLine: '' }
 
 function Field({
   error,
@@ -72,52 +68,21 @@ function Field({
   )
 }
 
-function RiotAccountCard({ account }: { account: RiotLookupAccount }) {
-  return (
-    <Card className="border-[#6deee0]/40 bg-[#2f282e] p-4 shadow-[0_0_22px_rgba(109,238,224,0.1)]">
-      <div className="flex items-center gap-3">
-        <div className="flex size-12 items-center justify-center rounded-full border border-[#6deee0] bg-gradient-to-br from-[#6deee0] via-[#640168] to-[#130c12] font-display font-extrabold text-white">
-          {account.gameName.slice(0, 2).toUpperCase()}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <h2 className="truncate font-display text-lg font-bold text-white">
-              {account.gameName}#{account.tagLine}
-            </h2>
-            <CheckCircle2 className="size-4 shrink-0 text-[#6deee0]" />
-          </div>
-          <p className="mt-1 text-sm text-[#d4c1ce]">
-            Nível {account.summonerLevel} · servidor {account.platform}
-          </p>
-        </div>
-      </div>
-      <div className="mt-4 flex items-center justify-between border-t border-[#50434e] pt-3">
-        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#d4c1ce]">
-          Ranked Solo/Duo
-        </span>
-        {account.rankedSolo ? (
-          <span className="font-display text-sm font-bold text-[#ffaaf7]">
-            {account.rankedSolo.tier} {account.rankedSolo.division} ·{' '}
-            {account.rankedSolo.leaguePoints} LP
-          </span>
-        ) : (
-          <Badge variant="subtle">Unranked</Badge>
-        )}
-      </div>
-    </Card>
-  )
-}
-
 export function RegisterScreen() {
   const [step, setStep] = useState<AuthStep>('credentials')
   const [credentials, setCredentials] = useState(initialCredentials)
+  const [courseId, setCourseId] = useState<number | ''>('')
   const [verificationCode, setVerificationCode] = useState('')
-  const [course, setCourse] = useState('Engenharia de Software')
   const [riotId, setRiotId] = useState(initialRiotId)
+  const [linkedRiotId, setLinkedRiotId] = useState<string | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const [lookupState, setLookupState] = useState<RiotLookupResult | null>(null)
-  const [riotAccount, setRiotAccount] = useState<RiotLookupAccount | null>(null)
-  const [isLookingUp, setIsLookingUp] = useState(false)
+
+  const coursesQuery = useCourses()
+  const registerMutation = useRegister()
+  const verifyEmailMutation = useVerifyEmail()
+  const resendVerificationMutation = useResendVerification()
+  const loginMutation = useLogin()
+  const linkRiotAccountMutation = useLinkRiotAccount()
 
   function updateCredentials(field: keyof Credentials, value: string) {
     setCredentials((current) => ({ ...current, [field]: value }))
@@ -130,7 +95,7 @@ export function RegisterScreen() {
     if (credentials.fullName.trim().length < 3) {
       nextErrors.fullName = 'Informe seu nome completo.'
     }
-    if (!/^[^\s@]+@(edu\.)?pucrs\.br$/i.test(credentials.email.trim())) {
+    if (!/^[^\s@]+@edu\.pucrs\.br$/i.test(credentials.email.trim())) {
       nextErrors.email = 'Use seu e-mail institucional @edu.pucrs.br.'
     }
     if (credentials.password.length < 8) {
@@ -139,48 +104,67 @@ export function RegisterScreen() {
     if (credentials.password !== credentials.confirmPassword) {
       nextErrors.confirmPassword = 'As senhas precisam ser iguais.'
     }
+    if (!courseId) {
+      nextErrors.course = 'Selecione seu curso.'
+    }
 
     setErrors(nextErrors)
     return Object.keys(nextErrors).length === 0
   }
 
-  function handleSubmitCredentials() {
-    if (validateCredentials()) setStep('verify')
-  }
+  async function handleSubmitCredentials() {
+    if (!validateCredentials() || !courseId) return
 
-  function handleSubmitVerification() {
-    if (verificationCode !== '123456') {
-      setErrors({
-        verificationCode: 'Código inválido. Use 123456 no protótipo.',
+    try {
+      await registerMutation.mutateAsync({
+        fullName: credentials.fullName.trim(),
+        email: credentials.email.trim().toLowerCase(),
+        password: credentials.password,
+        courseId,
       })
-      return
+      setErrors({})
+      setStep('verify')
+    } catch (error) {
+      setErrors({
+        form:
+          error instanceof ApiError
+            ? error.message
+            : 'Não foi possível criar sua conta agora.',
+      })
     }
-
-    setErrors({})
-    setStep('academic')
   }
 
-  function handleSubmitAcademic() {
-    if (!course) {
-      setErrors({ course: 'Selecione seu curso.' })
-      return
+  async function handleSubmitVerification() {
+    try {
+      await verifyEmailMutation.mutateAsync({
+        email: credentials.email.trim().toLowerCase(),
+        code: verificationCode.trim(),
+      })
+      const loginResult = await loginMutation.mutateAsync({
+        email: credentials.email.trim().toLowerCase(),
+        password: credentials.password,
+      })
+      void loginResult
+      setErrors({})
+      setStep('riot')
+    } catch (error) {
+      setErrors({
+        verificationCode:
+          error instanceof ApiError
+            ? error.message
+            : 'Não foi possível verificar o código agora.',
+      })
     }
-
-    setErrors({})
-    setStep('riot')
   }
 
-  function finishWithAccount(account: RiotLookupAccount) {
-    setRiotAccount(account)
-    saveAuthSession({
-      fullName: credentials.fullName.trim(),
-      email: credentials.email.trim().toLowerCase(),
-      course,
-      riotAccount: account,
-      createdAt: new Date().toISOString(),
-    })
-    setErrors({})
-    setStep('complete')
+  async function handleResendVerification() {
+    try {
+      await resendVerificationMutation.mutateAsync(
+        credentials.email.trim().toLowerCase(),
+      )
+    } catch {
+      // reenvio é best-effort; nenhuma ação adicional necessária aqui
+    }
   }
 
   async function handleLookupRiotAccount() {
@@ -190,33 +174,27 @@ export function RegisterScreen() {
     }
 
     setErrors({})
-    setIsLookingUp(true)
     try {
-      const result = await lookupRiotAccount({
-        data: {
-          gameName: riotId.gameName,
-          tagLine: riotId.tagLine,
-        },
+      const account = await linkRiotAccountMutation.mutateAsync({
+        gameName: riotId.gameName.trim(),
+        tagLine: riotId.tagLine.trim().replace(/^#/, ''),
+        region: 'BR1',
       })
-      setLookupState(result)
-
-      if (result.status === 'found') {
-        finishWithAccount(result.account)
-      }
-    } catch {
-      setLookupState({
-        status: 'unavailable',
-        message: 'Não foi possível consultar a integração agora.',
+      setLinkedRiotId(`${account.gameName}#${account.tagLine}`)
+      setStep('complete')
+    } catch (error) {
+      setErrors({
+        riotId:
+          error instanceof ApiError
+            ? error.message
+            : 'Não foi possível consultar a integração agora.',
       })
-    } finally {
-      setIsLookingUp(false)
     }
   }
 
   function goBack() {
     if (step === 'verify') setStep('credentials')
-    if (step === 'academic') setStep('verify')
-    if (step === 'riot') setStep('academic')
+    if (step === 'riot') setStep('verify')
   }
 
   const formContent = (() => {
@@ -226,7 +204,7 @@ export function RegisterScreen() {
           className="flex flex-col gap-5"
           onSubmit={(event) => {
             event.preventDefault()
-            handleSubmitCredentials()
+            void handleSubmitCredentials()
           }}
         >
           <Field
@@ -248,6 +226,37 @@ export function RegisterScreen() {
             type="email"
             value={credentials.email}
           />
+          <label className="flex flex-col gap-2">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#d4c1ce]">
+              Curso
+            </span>
+            <select
+              aria-invalid={Boolean(errors.course)}
+              className="h-11 rounded-sm border-b border-[#50434e] bg-[#2f282e] px-3 text-sm text-[#eddfe7] outline-none transition-colors focus:border-[#6deee0]"
+              onChange={(event) => {
+                setCourseId(event.target.value ? Number(event.target.value) : '')
+                setErrors((current) => ({ ...current, course: '' }))
+              }}
+              value={courseId}
+            >
+              <option value="">
+                {coursesQuery.isPending
+                  ? 'Carregando cursos...'
+                  : 'Selecione seu curso'}
+              </option>
+              {(coursesQuery.data ?? []).map((course) => (
+                <option key={course.id} value={course.id}>
+                  {course.name}
+                </option>
+              ))}
+            </select>
+            {errors.course ? (
+              <span className="flex items-center gap-1 text-xs text-[#ff9baf]">
+                <AlertCircle className="size-3.5" />
+                {errors.course}
+              </span>
+            ) : null}
+          </label>
           <div className="grid gap-5 sm:grid-cols-2">
             <Field
               autoComplete="new-password"
@@ -272,9 +281,24 @@ export function RegisterScreen() {
               value={credentials.confirmPassword}
             />
           </div>
-          <Button className="mt-2 w-full" type="submit" size="lg">
-            Continuar
-            <ArrowRight className="size-4" />
+          {errors.form ? (
+            <span className="flex items-center gap-1 text-xs text-[#ff9baf]">
+              <AlertCircle className="size-3.5" />
+              {errors.form}
+            </span>
+          ) : null}
+          <Button
+            className="mt-2 w-full"
+            disabled={registerMutation.isPending}
+            type="submit"
+            size="lg"
+          >
+            {registerMutation.isPending ? (
+              <LoaderCircle className="size-4 animate-spin" />
+            ) : (
+              <ArrowRight className="size-4" />
+            )}
+            {registerMutation.isPending ? 'Criando conta...' : 'Continuar'}
           </Button>
         </form>
       )
@@ -286,15 +310,12 @@ export function RegisterScreen() {
           className="flex flex-col gap-5"
           onSubmit={(event) => {
             event.preventDefault()
-            handleSubmitVerification()
+            void handleSubmitVerification()
           }}
         >
           <div className="rounded-sm border border-[#6deee0]/20 bg-[#2f282e] p-4 text-sm leading-6 text-[#d4c1ce]">
             Enviamos um código de 6 dígitos para{' '}
             <strong className="text-white">{credentials.email}</strong>.
-            <span className="mt-2 block font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[#6deee0]">
-              Protótipo: use o código 123456
-            </span>
           </div>
           <Field
             autoComplete="one-time-code"
@@ -309,6 +330,16 @@ export function RegisterScreen() {
             placeholder="000000"
             value={verificationCode}
           />
+          <button
+            className="self-start text-xs font-bold text-[#6deee0] hover:text-[#ffaaf7] disabled:opacity-50"
+            disabled={resendVerificationMutation.isPending}
+            onClick={() => void handleResendVerification()}
+            type="button"
+          >
+            {resendVerificationMutation.isPending
+              ? 'Reenviando...'
+              : 'Reenviar código'}
+          </button>
           <div className="flex flex-col gap-3 sm:flex-row">
             <Button
               className="sm:flex-1"
@@ -319,77 +350,18 @@ export function RegisterScreen() {
               <ArrowLeft className="size-4" />
               Voltar
             </Button>
-            <Button className="sm:flex-[2]" type="submit" size="lg">
+            <Button
+              className="sm:flex-[2]"
+              disabled={verifyEmailMutation.isPending || loginMutation.isPending}
+              type="submit"
+              size="lg"
+            >
+              {verifyEmailMutation.isPending || loginMutation.isPending ? (
+                <LoaderCircle className="size-4 animate-spin" />
+              ) : (
+                <ArrowRight className="size-4" />
+              )}
               Verificar e continuar
-              <ArrowRight className="size-4" />
-            </Button>
-          </div>
-        </form>
-      )
-    }
-
-    if (step === 'academic') {
-      return (
-        <form
-          className="flex flex-col gap-5"
-          onSubmit={(event) => {
-            event.preventDefault()
-            handleSubmitAcademic()
-          }}
-        >
-          <div className="flex items-center gap-3 rounded-sm border border-[#50434e] bg-[#2f282e] p-3">
-            <UserRound className="size-5 text-[#6deee0]" />
-            <div>
-              <div className="font-display text-sm font-bold text-white">
-                {credentials.fullName}
-              </div>
-              <div className="text-xs text-[#d4c1ce]">Aluno PUCRS</div>
-            </div>
-          </div>
-          <label className="flex flex-col gap-2">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#d4c1ce]">
-              Curso
-            </span>
-            <select
-              aria-invalid={Boolean(errors.course)}
-              className="h-11 rounded-sm border-b border-[#50434e] bg-[#2f282e] px-3 text-sm text-[#eddfe7] outline-none transition-colors focus:border-[#6deee0]"
-              onChange={(event) => {
-                setCourse(event.target.value)
-                setErrors({})
-              }}
-              value={course}
-            >
-              <option value="">Selecione seu curso</option>
-              {academicCourses.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
-            {errors.course ? (
-              <span className="flex items-center gap-1 text-xs text-[#ff9baf]">
-                <AlertCircle className="size-3.5" />
-                {errors.course}
-              </span>
-            ) : null}
-          </label>
-          <p className="text-xs leading-5 text-[#9d8c98]">
-            O curso é usado para organizar os rankings da comunidade e pode ser
-            atualizado depois no seu perfil.
-          </p>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Button
-              className="sm:flex-1"
-              onClick={goBack}
-              type="button"
-              variant="ghost"
-            >
-              <ArrowLeft className="size-4" />
-              Voltar
-            </Button>
-            <Button className="sm:flex-[2]" type="submit" size="lg">
-              Continuar
-              <ArrowRight className="size-4" />
             </Button>
           </div>
         </form>
@@ -397,8 +369,6 @@ export function RegisterScreen() {
     }
 
     if (step === 'riot') {
-      const showLookupMessage = lookupState && lookupState.status !== 'found'
-
       return (
         <form
           className="flex flex-col gap-5"
@@ -422,7 +392,6 @@ export function RegisterScreen() {
                   ...current,
                   gameName: event.target.value,
                 }))
-                setLookupState(null)
                 setErrors({})
               }}
               placeholder="Yahkiin"
@@ -436,7 +405,6 @@ export function RegisterScreen() {
                   ...current,
                   tagLine: event.target.value,
                 }))
-                setLookupState(null)
                 setErrors({})
               }}
               placeholder="BR1"
@@ -447,46 +415,29 @@ export function RegisterScreen() {
             <Radio className="size-4 text-[#6deee0]" />
             Região conectada: BR
           </div>
-          {showLookupMessage ? (
-            <div className="rounded-sm border border-[#c9cb86]/40 bg-[#c9cb86]/10 p-4 text-sm leading-6 text-[#e5e1b5]">
-              <div className="flex items-start gap-2">
-                <AlertCircle className="mt-0.5 size-4 shrink-0" />
-                <span>{lookupState.message}</span>
-              </div>
-              {lookupState.status === 'not_configured' ? (
-                <Button
-                  className="mt-4 w-full sm:w-auto"
-                  onClick={() => finishWithAccount(mockRiotAccount)}
-                  type="button"
-                  variant="outline"
-                >
-                  Continuar com conta demonstrativa
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
           <div className="flex flex-col gap-3 sm:flex-row">
             <Button
               className="sm:flex-1"
-              onClick={goBack}
+              onClick={() => setStep('complete')}
               type="button"
               variant="ghost"
             >
-              <ArrowLeft className="size-4" />
-              Voltar
+              Pular por enquanto
             </Button>
             <Button
               className="sm:flex-[2]"
-              disabled={isLookingUp}
+              disabled={linkRiotAccountMutation.isPending}
               type="submit"
               size="lg"
             >
-              {isLookingUp ? (
+              {linkRiotAccountMutation.isPending ? (
                 <LoaderCircle className="size-4 animate-spin" />
               ) : (
                 <ExternalLink className="size-4" />
               )}
-              {isLookingUp ? 'Consultando Riot API...' : 'Consultar conta'}
+              {linkRiotAccountMutation.isPending
+                ? 'Conectando...'
+                : 'Conectar conta'}
             </Button>
           </div>
         </form>
@@ -504,11 +455,28 @@ export function RegisterScreen() {
             Seu perfil foi preparado para entrar no ranking da temporada atual.
           </p>
         </div>
-        {riotAccount ? <RiotAccountCard account={riotAccount} /> : null}
+        {linkedRiotId ? (
+          <Card className="border-[#6deee0]/40 bg-[#2f282e] p-4">
+            <div className="flex items-center gap-3">
+              <div className="flex size-12 items-center justify-center rounded-full border border-[#6deee0] bg-gradient-to-br from-[#6deee0] via-[#640168] to-[#130c12] font-display font-extrabold text-white">
+                {linkedRiotId.slice(0, 2).toUpperCase()}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <h2 className="truncate font-display text-lg font-bold text-white">
+                    {linkedRiotId}
+                  </h2>
+                  <CheckCircle2 className="size-4 shrink-0 text-[#6deee0]" />
+                </div>
+                <Badge variant="subtle">Conta Riot conectada</Badge>
+              </div>
+            </div>
+          </Card>
+        ) : null}
         <Button
           className="w-full"
           onClick={() => {
-            window.location.href = defaultProfilePath
+            window.location.href = '/profile'
           }}
           size="lg"
         >

@@ -9,7 +9,6 @@ import type { AuthStep } from '#/modules/auth/types/auth.types'
 const steps: Array<{ id: AuthStep; label: string }> = [
   { id: 'credentials', label: 'Conta' },
   { id: 'verify', label: 'Verificação' },
-  { id: 'academic', label: 'PUCRS' },
   { id: 'riot', label: 'Riot ID' },
 ]
 

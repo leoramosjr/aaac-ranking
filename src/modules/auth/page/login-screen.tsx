@@ -1,19 +1,19 @@
 import { ArrowRight, LoaderCircle, LogIn } from 'lucide-react'
 import { useState } from 'react'
 
-import { defaultProfilePath } from '#/core/constants/app-routes'
+import { ApiError } from '#/core/api/client'
 import { AuthShell } from '#/modules/auth/components/auth-shell'
+import { useLogin } from '#/modules/auth/hooks/use-auth'
 import { Button } from '#/shared/components/ui/button'
 import { Input } from '#/shared/components/ui/input'
-import { readAuthSession } from '#/shared/services/auth-session'
 
 export function LoginScreen() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
-  const [isLoading, setIsLoading] = useState(false)
+  const loginMutation = useLogin()
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!email.trim() || !password) {
       setError('Informe seu e-mail e sua senha para continuar.')
@@ -21,12 +21,16 @@ export function LoginScreen() {
     }
 
     setError('')
-    setIsLoading(true)
-    window.setTimeout(() => {
-      window.location.href = readAuthSession()
-        ? defaultProfilePath
-        : '/register'
-    }, 500)
+    try {
+      await loginMutation.mutateAsync({ email: email.trim(), password })
+      window.location.href = '/profile'
+    } catch (loginError) {
+      setError(
+        loginError instanceof ApiError
+          ? loginError.message
+          : 'Não foi possível entrar agora. Tente novamente.',
+      )
+    }
   }
 
   return (
@@ -35,7 +39,7 @@ export function LoginScreen() {
       eyebrow="Área do jogador"
       title="Bem-vindo de volta"
     >
-      <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
+      <form className="flex flex-col gap-5" onSubmit={(event) => void handleSubmit(event)}>
         <label className="flex flex-col gap-2">
           <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#d4c1ce]">
             E-mail institucional
@@ -63,16 +67,16 @@ export function LoginScreen() {
         {error ? <p className="text-sm text-[#ff9baf]">{error}</p> : null}
         <Button
           className="mt-2 w-full"
-          disabled={isLoading}
+          disabled={loginMutation.isPending}
           size="lg"
           type="submit"
         >
-          {isLoading ? (
+          {loginMutation.isPending ? (
             <LoaderCircle className="size-4 animate-spin" />
           ) : (
             <LogIn className="size-4" />
           )}
-          {isLoading ? 'Entrando...' : 'Entrar'}
+          {loginMutation.isPending ? 'Entrando...' : 'Entrar'}
         </Button>
       </form>
       <div className="mt-6 flex items-center justify-center gap-1 text-sm text-[#d4c1ce]">
